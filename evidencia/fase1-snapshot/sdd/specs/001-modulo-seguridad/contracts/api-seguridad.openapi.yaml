@@ -1,0 +1,531 @@
+openapi: 3.1.0
+info:
+  title: API del módulo de seguridad
+  version: 1.0.0
+  description: >
+    Contrato HTTP del módulo de seguridad (spec 001). Todas las operaciones, salvo el inicio de sesión,
+    exigen la cabecera `Authorization: Bearer <token>`. La extensión `x-opcion-menu` indica la opción del menú
+    sobre la que la operación exige permiso (FR-019, FR-020); `x-solo-sesion` indica que solo exige sesión válida.
+servers:
+  - url: https://localhost:5001
+tags:
+  - name: Autenticación
+  - name: Menú
+  - name: Usuarios
+  - name: Roles
+security:
+  - sesion: []
+
+paths:
+  /api/autenticacion/iniciar-sesion:
+    post:
+      tags: [Autenticación]
+      summary: Inicia sesión (RF1)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SolicitudIniciarSesion' }
+      responses:
+        '200':
+          description: Sesión abierta.
+          headers:
+            Cache-Control: { schema: { type: string, example: no-store } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RespuestaIniciarSesion' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '401':
+          description: >
+            Usuario inexistente, contraseña incorrecta, usuario desactivado o cuenta bloqueada. Siempre el mismo
+            cuerpo (FR-002).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetails' }
+              example:
+                type: about:blank
+                title: Credenciales inválidas
+                status: 401
+                codigo: credenciales_invalidas
+
+  /api/autenticacion/cerrar-sesion:
+    post:
+      tags: [Autenticación]
+      summary: Cierra la sesión actual (RF2)
+      x-solo-sesion: true
+      responses:
+        '204': { description: Sesión cerrada; el token deja de ser válido. }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  /api/autenticacion/cambiar-contrasena:
+    post:
+      tags: [Autenticación]
+      summary: Cambia la contraseña propia (RF8)
+      description: >-
+        Cierra las demás sesiones del usuario (FR-022). Permitido aunque el cambio esté pendiente. Una contraseña
+        actual incorrecta, o la cuenta bloqueada temporalmente, responde 400 `validacion` con el error en
+        `contrasenaActual` (sin verificar la contraseña si la cuenta está bloqueada); cada fallo cuenta para el
+        bloqueo (FR-027).
+      x-solo-sesion: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SolicitudCambiarContrasena' }
+      responses:
+        '204': { description: Contraseña actualizada. }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  /api/menu:
+    get:
+      tags: [Menú]
+      summary: Opciones del menú permitidas al usuario en sesión (RF6)
+      x-solo-sesion: true
+      description: Exige contraseña vigente; con el cambio pendiente responde 403 `cambio_contrasena_requerido`.
+      responses:
+        '200':
+          description: Lista vacía si el usuario no tiene roles.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/OpcionMenu' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+
+  /api/usuarios:
+    get:
+      tags: [Usuarios]
+      summary: Lista usuarios (RF3)
+      x-opcion-menu: Seguridad.Usuarios
+      parameters:
+        - { $ref: '#/components/parameters/Pagina' }
+        - { $ref: '#/components/parameters/Tamano' }
+      responses:
+        '200':
+          description: Página de usuarios, sin contraseñas.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaUsuarios' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+    post:
+      tags: [Usuarios]
+      summary: Da de alta un usuario (RF3)
+      x-opcion-menu: Seguridad.Usuarios
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SolicitudAltaUsuario' }
+      responses:
+        '201':
+          description: Usuario creado y activo.
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /api/usuarios/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/IdRecurso' }
+    get:
+      tags: [Usuarios]
+      summary: Consulta un usuario (RF3)
+      x-opcion-menu: Seguridad.Usuarios
+      responses:
+        '200':
+          description: El usuario.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    put:
+      tags: [Usuarios]
+      summary: Edita un usuario; `activo` desactiva o reactiva (RF3)
+      x-opcion-menu: Seguridad.Usuarios
+      description: >
+        Desactivar cierra todas sus sesiones (FR-010). Se rechaza con 409 desactivar al propio usuario o al último
+        administrador (FR-031, FR-032).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SolicitudEditarUsuario' }
+      responses:
+        '200':
+          description: Usuario actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /api/usuarios/{id}/roles:
+    parameters:
+      - { $ref: '#/components/parameters/IdRecurso' }
+    put:
+      tags: [Usuarios]
+      summary: Reemplaza el conjunto de roles del usuario (RF5)
+      x-opcion-menu: Seguridad.Usuarios
+      description: Una lista vacía retira todos los roles. Se rechaza con 409 si deja al sistema sin administrador.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SolicitudAsignarRoles' }
+      responses:
+        '200':
+          description: Usuario con sus roles actualizados.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /api/usuarios/{id}/restablecer-contrasena:
+    parameters:
+      - { $ref: '#/components/parameters/IdRecurso' }
+    post:
+      tags: [Usuarios]
+      summary: Establece una contraseña temporal (FR-008)
+      x-opcion-menu: Seguridad.Usuarios
+      description: Cierra todas las sesiones del usuario y le exige cambiarla en su siguiente inicio de sesión.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SolicitudRestablecerContrasena' }
+      responses:
+        '204': { description: Contraseña temporal establecida. }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /api/roles:
+    get:
+      tags: [Roles]
+      summary: Lista roles (RF4)
+      x-opcion-menu: Seguridad.Roles
+      parameters:
+        - { $ref: '#/components/parameters/Pagina' }
+        - { $ref: '#/components/parameters/Tamano' }
+      responses:
+        '200':
+          description: Página de roles.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PaginaRoles' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+    post:
+      tags: [Roles]
+      summary: Da de alta un rol (RF4)
+      x-opcion-menu: Seguridad.Roles
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SolicitudRol' }
+      responses:
+        '201':
+          description: Rol creado.
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rol' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /api/roles/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/IdRecurso' }
+    get:
+      tags: [Roles]
+      summary: Consulta un rol (RF4)
+      x-opcion-menu: Seguridad.Roles
+      responses:
+        '200':
+          description: El rol.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rol' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    put:
+      tags: [Roles]
+      summary: Edita un rol (RF4)
+      x-opcion-menu: Seguridad.Roles
+      description: Los cambios aplican de inmediato a todos los usuarios con el rol. 409 si deja al sistema sin administrador.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SolicitudRol' }
+      responses:
+        '200':
+          description: Rol actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rol' }
+        '400': { $ref: '#/components/responses/Validacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+
+  /api/opciones-menu:
+    get:
+      tags: [Roles]
+      summary: Consulta el catálogo de opciones del menú (FR-015)
+      x-opcion-menu: Seguridad.Roles
+      responses:
+        '200':
+          description: Catálogo completo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/OpcionMenu' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+
+components:
+  securitySchemes:
+    sesion:
+      type: http
+      scheme: bearer
+      description: Token opaco entregado por el inicio de sesión.
+
+  parameters:
+    IdRecurso:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Pagina:
+      name: pagina
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Tamano:
+      name: tamano
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  responses:
+    Validacion:
+      description: Datos de entrada inválidos; sin cambios.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    NoAutenticado:
+      description: Sin sesión válida (ausente, alterada, vencida o cerrada).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    Prohibido:
+      description: >
+        Falta el permiso sobre la opción del menú, o el usuario tiene el cambio de contraseña pendiente
+        (`cambio_contrasena_requerido`).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    NoEncontrado:
+      description: El recurso no existe.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+    Conflicto:
+      description: >-
+        Nombre duplicado, una operación que dejaría al sistema sin administración, o un choque de concurrencia
+        sobre el mismo rol o usuario (`Rol.Version`, `Usuario.Version`): otra operación lo modificó a la vez y
+        la solicitud puede repetirse. La solicitud del cliente no lleva versión.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetails' }
+
+  schemas:
+    ProblemDetails:
+      type: object
+      description: RFC 9457. Nunca incluye trazas ni nombres internos (FR-029).
+      required: [title, status, codigo]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        codigo:
+          type: string
+          enum:
+            - validacion
+            - credenciales_invalidas
+            - no_autenticado
+            - prohibido
+            - cambio_contrasena_requerido
+            - no_encontrado
+            - conflicto
+            - error_interno
+        errores:
+          type: object
+          description: Mensajes de validación por campo.
+          additionalProperties:
+            type: array
+            items: { type: string }
+
+    SolicitudIniciarSesion:
+      type: object
+      required: [nombreUsuario, contrasena]
+      properties:
+        nombreUsuario: { type: string }
+        contrasena: { type: string, format: password }
+
+    RespuestaIniciarSesion:
+      type: object
+      required: [token, tipoToken, expiraAbsolutaUtc, inactividadMinutos, usuario]
+      properties:
+        token: { type: string, description: Credencial opaca para la cabecera Authorization. }
+        tipoToken: { type: string, enum: [Bearer] }
+        expiraAbsolutaUtc: { type: string, format: date-time }
+        inactividadMinutos: { type: integer, description: Minutos sin actividad tras los cuales vence la sesión. }
+        usuario: { $ref: '#/components/schemas/UsuarioSesion' }
+
+    UsuarioSesion:
+      type: object
+      required: [id, nombreUsuario, nombreCompleto, debeCambiarContrasena]
+      properties:
+        id: { type: string, format: uuid }
+        nombreUsuario: { type: string }
+        nombreCompleto: { type: string }
+        debeCambiarContrasena: { type: boolean }
+
+    SolicitudCambiarContrasena:
+      type: object
+      required: [contrasenaActual, contrasenaNueva]
+      properties:
+        contrasenaActual: { type: string, format: password }
+        contrasenaNueva: { type: string, format: password }
+
+    OpcionMenu:
+      type: object
+      required: [codigo, nombre]
+      properties:
+        codigo:
+          type: string
+          enum: [Catalogos, Operaciones, Reportes, Seguridad.Usuarios, Seguridad.Roles]
+        nombre: { type: string }
+
+    RolResumen:
+      type: object
+      required: [id, nombre]
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string }
+
+    Usuario:
+      type: object
+      description: Nunca incluye la contraseña ni nada derivado de ella (US4, escenario 6).
+      required: [id, nombreUsuario, nombreCompleto, activo, debeCambiarContrasena, bloqueado, roles]
+      properties:
+        id: { type: string, format: uuid }
+        nombreUsuario: { type: string }
+        nombreCompleto: { type: string }
+        activo: { type: boolean }
+        debeCambiarContrasena: { type: boolean }
+        bloqueado: { type: boolean }
+        roles:
+          type: array
+          items: { $ref: '#/components/schemas/RolResumen' }
+
+    SolicitudAltaUsuario:
+      type: object
+      required: [nombreUsuario, nombreCompleto, contrasenaInicial]
+      properties:
+        nombreUsuario: { type: string, minLength: 3, maxLength: 50, pattern: '^[A-Za-z0-9._-]+$' }
+        nombreCompleto: { type: string, minLength: 1, maxLength: 150 }
+        contrasenaInicial: { type: string, format: password }
+        rolesIds:
+          type: array
+          items: { type: string, format: uuid }
+
+    SolicitudEditarUsuario:
+      type: object
+      required: [nombreCompleto, activo]
+      properties:
+        nombreCompleto: { type: string, minLength: 1, maxLength: 150 }
+        activo: { type: boolean }
+
+    SolicitudAsignarRoles:
+      type: object
+      required: [rolesIds]
+      properties:
+        rolesIds:
+          type: array
+          items: { type: string, format: uuid }
+
+    SolicitudRestablecerContrasena:
+      type: object
+      required: [contrasenaTemporal]
+      properties:
+        contrasenaTemporal: { type: string, format: password }
+
+    Rol:
+      type: object
+      required: [id, nombre, opciones]
+      properties:
+        id: { type: string, format: uuid }
+        nombre: { type: string }
+        opciones:
+          type: array
+          items: { type: string, description: Código de una opción del catálogo. }
+
+    SolicitudRol:
+      type: object
+      required: [nombre, opciones]
+      properties:
+        nombre: { type: string, minLength: 1, maxLength: 100 }
+        opciones:
+          type: array
+          minItems: 1
+          items: { type: string }
+
+    PaginaUsuarios:
+      type: object
+      required: [elementos, pagina, tamano, total]
+      properties:
+        elementos:
+          type: array
+          items: { $ref: '#/components/schemas/Usuario' }
+        pagina: { type: integer }
+        tamano: { type: integer }
+        total: { type: integer }
+
+    PaginaRoles:
+      type: object
+      required: [elementos, pagina, tamano, total]
+      properties:
+        elementos:
+          type: array
+          items: { $ref: '#/components/schemas/Rol' }
+        pagina: { type: integer }
+        tamano: { type: integer }
+        total: { type: integer }

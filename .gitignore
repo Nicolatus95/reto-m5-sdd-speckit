@@ -1,0 +1,17 @@
+# Compilación y herramientas de .NET
+bin/
+obj/
+.vs/
+TestResults/
+*.user
+*.suo
+
+# Claude Code: se versionan las skills de Spec Kit (reproducibilidad),
+# pero nunca la configuración local ni posibles credenciales
+.claude/settings.local.json
+.claude/**/*.credentials*
+.claude/**/*.local.*
+
+# Sistema operativo
+Thumbs.db
+.DS_Store
