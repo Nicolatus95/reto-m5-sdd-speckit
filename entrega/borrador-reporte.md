@@ -55,7 +55,7 @@ SDD propone escribir primero una especificación (qué debe hacer el sistema y p
 
 ### a) Resumen de fuentes consultadas y calidad de la información
 
-Consulté 12 fuentes (detalle y enlaces en `investigacion/investigacion-sdd.md`):
+Consulté 12 fuentes (la lista con enlaces está al final de esta sección):
 
 | Tipo | Fuentes | Calidad / sesgo |
 |---|---|---|
@@ -108,6 +108,21 @@ Consulté 12 fuentes (detalle y enlaces en `investigacion/investigacion-sdd.md`)
 - El instalador avisa que el soporte de PowerShell 5.1 se retirará en la siguiente versión.
 - El instalador advierte que la carpeta `.claude/` puede contener credenciales y recomienda excluirla de git.
 - Conclusión: para reproducir resultados hay que **fijar la versión exacta** (en este reto, el commit `9a5f602`); la documentación no sigue el ritmo de los cambios.
+
+**Referencias**
+- GitHub Blog — *Spec-driven development with AI: Get started with a new open source toolkit* (sep 2025): https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/
+- Microsoft Developer Blog — *Diving Into Spec-Driven Development With GitHub Spec Kit* (sep 2025): https://developer.microsoft.com/blog/spec-driven-development-spec-kit/
+- Documentación oficial de Spec Kit (consultada dic 2026): https://github.github.com/spec-kit/
+- B. Böckeler — *Understanding Spec-Driven-Development: Kiro, spec-kit, and Tessl*, martinfowler.com (oct 2025): https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html
+- Thoughtworks Technology Radar — *Spec-driven development* (nov 2025): https://www.thoughtworks.com/radar/techniques/spec-driven-development
+- Thoughtworks Technology Radar — *GitHub Spec Kit* (abr 2026): https://www.thoughtworks.com/radar/languages-and-frameworks/github-spec-kit
+- D. Piskala — *Spec-Driven Development: From Code to Contract in the Age of AI Coding Assistants*, arXiv 2602.00180 (ene 2026): https://arxiv.org/abs/2602.00180
+- M. Heller — *4 cutting-edge tools for spec-driven development*, InfoWorld (may 2026): https://www.infoworld.com/article/4171332/four-cutting-edge-tools-for-spec-driven-development.html
+- *GitHub Spec Kit takes off as antidote to piecemeal vibe coding*, Visual Studio Magazine (may 2026): https://visualstudiomagazine.com/articles/2026/05/12/github-spec-kit-takes-off-as-antidote-to-piecemeal-vibe-coding.aspx
+- *Spec-driven Development Isn't Waterfall – Unless You're Using It That Way*, Scrum.org (may 2026): https://www.scrum.org/resources/blog/spec-driven-development-isnt-waterfall-unless-youre-using-it-way
+- Anthropic — *How we built our multi-agent research system* (jun 2025): https://www.anthropic.com/engineering/multi-agent-research-system
+- Anthropic — *Building multi-agent systems: when and how to use them* (ene 2026): https://claude.com/resources/articles/building-multi-agent-systems-when-and-how-to-use-them
+- Material del curso: M5, sesión 2 (tecnologías emergentes por madurez; marco adoptar / pilotear / esperar / rechazar).
 
 ---
 
@@ -184,9 +199,22 @@ A favor de SDD: una prueba de protección para cada una de las 15 operaciones y 
 | H5 | SDD deja mejor trazabilidad | **Se cumple**: especificación, plan, investigación, contrato y tareas al día, con supuestos y riesgos aceptados por escrito |
 | H6 | Ante un cambio, SDD es consistente y la línea base parchea sin documentar | **Se cumple a medias**: SDD actualizó todo de forma consistente, pero la línea base no parchó a ciegas: documentó el cambio y corrigió una afirmación vieja de su propio resumen |
 
+**Análisis de las discrepancias (por qué los resultados se separaron de lo esperado):**
+- **La línea base fue mucho más fuerte de lo previsto (H1, H2 y H3 en la fase 1).** Las expectativas suponían que, sin una especificación, el agente dejaría huecos. Pero el modelo actual ya trae buenas prácticas de seguridad, y con un `CLAUDE.md` claro decidió por su cuenta lo que la especificación de SDD no pidió (límite por IP, regla contra la escalada de privilegios). Lo que SDD aporta se suma a lo que el modelo ya sabe, no lo sustituye.
+- **El paso clarify no obligó a decidir lo importante (H3).** Esperaba que las preguntas cubrieran los riesgos. En la práctica, `clarify` hizo 2 preguntas en la fase 1 y 1 en la fase 2, todas sobre ambigüedades de lo que ya estaba escrito (si la desactivación es reversible, qué mensaje mostrar a una cuenta bloqueada, desde cuándo cuenta la vigencia). Ninguna abrió un riesgo que el texto no mencionara, como quién puede asignar qué roles. El flujo pregunta por lo que está escrito a medias, no por lo que no está escrito.
+- **SDD ganó la fase 2 pero perdió la fase 1 (H3).** RF9 era un requisito acotado: todo su riesgo cabía en la especificación, y ahí SDD fue más exhaustivo (auditoría, restablecimiento, configurabilidad). La escalada de privilegios estaba fuera de lo que decía la especificación de la fase 1, y ningún paso del flujo mira fuera.
+- **El costo superó lo esperado, y más en el cambio pequeño (H4).** Esperaba de 2 a 3 veces. Fue ×4.0 al construir y ×7.0 en el cambio, porque el flujo tiene un costo fijo: cada paso relee la especificación, el plan y las tareas completas, y `analyze` y `converge` generan trabajo extra (14 correcciones en la fase 1, 8 más 3 tareas nuevas en la fase 2), sin importar el tamaño del cambio.
+- **La línea base no parchó a ciegas (H6).** Esperaba un parche sin documentar, pero el prompt pedía registrar decisiones y supuestos, y lo hizo bien. La diferencia real con SDD está en el alcance de esa documentación (un resumen contra especificación, plan, contrato y tareas), no en que una documente y la otra no.
+- **SDD funcionó spec-anchored, al contrario de lo que reportaban las fuentes (L1).** La versión probada actualizó su especificación existente en lugar de crear otra. Puede deberse a la versión (las fuentes son de 2025) o a cómo se le pidió el cambio («sobre el módulo existente»); con una sola corrida no se puede distinguir.
+
+**Casos límite y escenarios no ideales cubiertos:**
+- Requisito de seguridad abierto a propósito («seguro según buenas prácticas»), sin decir cómo.
+- Cambio de requisito a medio camino, sin números, con el módulo ya terminado.
+- En las pruebas y en la revisión: el límite exacto de la vigencia (el instante en que caduca), una sesión abierta cuando la contraseña caduca, el único administrador con la contraseña caducada, un usuario reactivado con la contraseña caducada, una contraseña temporal que además está caducada, reutilizar una contraseña reciente y una que ya salió del historial, intentos repetidos de reutilización (no deben bloquear la cuenta), el recálculo del hash al iniciar sesión (no debe reiniciar la vigencia) y la migración de usuarios que ya existían.
+
 ### c) Evidencia del funcionamiento (capturas, métricas, observaciones específicas)
 
-- Repositorio del reto (commit `edd4633`): código final de las dos corridas, la copia del estado al terminar la fase 1 (`evidencia/fase1-snapshot/`) y todos los registros.
+- **Repositorio público del reto:** https://github.com/Nicolatus95/reto-m5-sdd-speckit — código final de las dos corridas, la copia del estado al terminar la fase 1 (`evidencia/fase1-snapshot/`), las listas de evaluación y todos los registros. Las rutas que siguen son relativas a ese repositorio.
 - `evaluacion/metricas.md`: salidas de `/cost`, tiempos y uso del plan de cada corrida.
 - `evaluacion/checklist-seguridad.md` y `evaluacion/checklist-rf9.md`: las dos listas ocultas, con evidencia por punto (archivo y prueba).
 - `evaluacion/notas-base.md`, `notas-sdd.md` y `clarify-preguntas.md`: observaciones fase por fase.
@@ -230,6 +258,14 @@ A favor de SDD: una prueba de protección para cada una de las 15 operaciones y 
 - No hay una restricción regulatoria (CONSAR) ni interna que impida usar IA para generar código. Aun así, el flujo envía requisitos, arquitectura y código al proveedor del modelo: para trabajo real conviene usar la cuenta empresarial (Claude Team), con sus términos de datos, y no la personal. En este reto se usó código nuevo y genérico, sin datos ni código de la empresa.
 - Spec Kit advierte que la carpeta `.claude/` puede contener credenciales: hay que excluirla del control de versiones, salvo las skills.
 - La trazabilidad requisito → tarea → prueba → código puede ser útil ante una auditoría, porque permite mostrar por qué existe cada parte del sistema.
+
+**Limitaciones del propio experimento (para leer los resultados con cautela)**
+- **Una sola corrida por enfoque y por fase.** El modelo no es determinista: otra corrida de SDD podría haber previsto la escalada de privilegios, u otra de la línea base no haberlo hecho. Los resultados muestran que puede pasar, no con qué frecuencia pasa.
+- **Un solo modelo y un solo agente** (Claude Sonnet 5.5 con esfuerzo alto, en Claude Code). Con otro modelo, la distancia entre los dos enfoques puede cambiar.
+- **Un caso genérico y nuevo**, no código real de la empresa ni un módulo extraído del sistema heredado, que es donde SDD promete más.
+- **Sin SQL Server real:** las pruebas usan SQLite y dobles en memoria; las migraciones de base de datos solo se revisaron, no se ejecutaron (T132 y T180 de SDD quedaron pendientes).
+- **El mismo evaluador diseñó el experimento y calificó.** Para reducir el sesgo, las listas se escribieron antes de ver el código y nunca se compartieron con los agentes, y las pruebas se verificaron fuera de la herramienta; aun así, una revisión de un tercero lo haría más sólido.
+- **Versión fija** (`specify-cli` 1.4.8.dev0, commit `9a5f602`): los resultados pueden no valer para versiones posteriores.
 
 ### b) Recomendación fundamentada sobre la adopción de esta tecnología
 

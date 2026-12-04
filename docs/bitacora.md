@@ -112,3 +112,4 @@
 - 14:35 — Revisión de RF1–RF8 contra el código: **base 8/8, SDD 8/8** → H1 empate, ahora con evidencia (tabla en `metricas.md`).
 - 14:45 — Borrador de la sección 4 (análisis técnico, práctico, de negocio y legal; recomendación **pilotear** con 5 condiciones; criterios de reevaluación y 6 aprendizajes). Borrador completo; sigue pasarlo a la plantilla Word.
 - 14:55 — Reporte pasado a la plantilla Word: `entrega/Reporte Reto M5 (borrador).docx` (11 páginas, 3 capturas, nombre y fecha bajo el título). Pendiente: revisión de Nicolas, versión final y entrega.
+- 16:50 — Revisión contra la rúbrica: se agregan al reporte las referencias con enlaces (2c), el análisis de discrepancias y los casos límite (3b), las limitaciones del experimento (4a) y el enlace al repositorio público (3c). README reescrito para el evaluador. El repo se publica en GitHub (Nicolatus95/reto-m5-sdd-speckit).
