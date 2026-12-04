@@ -30,7 +30,7 @@ SDD propone escribir primero una especificación (qué debe hacer el sistema y p
 ### c) Justificación de la selección y expectativas iniciales
 
 **Por qué SDD y no otra tecnología:**
-- Ataca directamente los tres puntos del problema: obliga a **escribir** lo que se va a programar (la spec queda como documentación), impone un **flujo de trabajo** fijo con pasos de revisión, y conecta cada tarea y cada parte del código con un requisito (**trazabilidad**).
+- Ataca directamente los tres primeros puntos del problema: obliga a **escribir** lo que se va a programar (la spec queda como documentación), impone un **flujo de trabajo** fijo con pasos de revisión, y conecta cada tarea y cada parte del código con un requisito (**trazabilidad**).
 - GitHub lo propone expresamente para modernizar sistemas heredados: capturar la lógica de negocio en una spec y regenerar sobre una arquitectura nueva.
 - Funciona con Claude Code, la herramienta que ya usamos, así que no obliga a cambiar de agente.
 - Su «constitución» se parece a lo que ya hacemos con `CLAUDE.md` (arquitectura en capas y convenciones).
@@ -62,7 +62,7 @@ Consulté 12 fuentes (la lista con enlaces está al final de esta sección):
 | Fabricante (GitHub / Microsoft) | Anuncio en GitHub Blog (sep 2025), guía técnica en Microsoft Developer Blog (sep 2025), documentación oficial de Spec Kit | Primarias, pero **promocionales**: describen beneficios y casos ideales, no límites. La documentación está **parcialmente desactualizada** frente a la versión que se instala hoy |
 | Análisis independiente | Birgitta Böckeler en martinfowler.com (oct 2025), Thoughtworks Technology Radar sobre la técnica (nov 2025) y sobre la herramienta (abr 2026) | **Alta**: prueban las herramientas con equipos reales y señalan problemas |
 | Académica | Preprint en arXiv (ene 2026) | Media-alta: buen marco conceptual, poca evidencia empírica y sin revisión por pares |
-| Prensa técnica y practicantes | InfoWorld, Visual Studio Magazine, Scrum.org (may 2026) | Media: panoramas comparativos, declaraciones del mantenedor y opiniones |
+| Prensa técnica y practicantes | InfoWorld, Visual Studio Magazine, Scrum.org (may 2026) | Media: panoramas comparativos, declaraciones del responsable del proyecto y opiniones |
 | Fabricante del modelo | Anthropic, sobre sistemas de varios pasos y agentes (2025–2026) | Primaria; útil para estimar el costo en tokens |
 | Material del curso | M5, sesión 2 (tecnologías por madurez; marco adoptar / pilotear / esperar / rechazar) | Marco de evaluación; presenta SDD de forma optimista |
 
@@ -72,7 +72,7 @@ Consulté 12 fuentes (la lista con enlaces está al final de esta sección):
 
 **Madurez: media-baja (emergente, en cambio rápido).**
 - A favor: proyecto abierto de GitHub desde septiembre de 2025, ya en versión 1.x, con más de 100 mil estrellas, más de 200 colaboradores y unas 30 integraciones con agentes; Microsoft ya tiene capacitación oficial.
-- En contra: Thoughtworks mantiene tanto la técnica como la herramienta en el anillo **«Assess»** (explorar, no adoptar) en noviembre de 2025 y en abril de 2026. La definición misma de SDD sigue cambiando, y la interfaz cambió más rápido que su documentación (ver hallazgos propios). El propio mantenedor compara al agente con «un becario muy capaz, pero becario».
+- En contra: Thoughtworks mantiene tanto la técnica como la herramienta en el anillo **«Assess»** (explorar, no adoptar) en noviembre de 2025 y en abril de 2026. La definición misma de SDD sigue cambiando, y la interfaz cambió más rápido que su documentación (ver hallazgos propios). El responsable principal del proyecto compara al agente con «un becario muy capaz, pero becario».
 
 **Aplicabilidad a mi problema: alta en teoría.**
 - GitHub lo propone para proyectos nuevos, para agregar funciones a sistemas existentes y para **modernizar sistemas heredados**, que es mi caso.
@@ -85,7 +85,7 @@ Consulté 12 fuentes (la lista con enlaces está al final de esta sección):
 - Lo costoso es el proceso: de 7 a 9 comandos por función, varios documentos por revisar, y saber cuánto detalle técnico poner en la especificación.
 - Para un equipo donde la mayoría conoce el sistema heredado y no las tecnologías nuevas, exige aprender a escribir y revisar especificaciones; Thoughtworks señala que el mayor valor lo obtienen ingenieros con prácticas sólidas de arquitectura.
 
-**Alternativas consideradas:** Kiro (AWS) cambia el agente y el modelo, y la comparación ya no aislaría el proceso; Tessl apuesta por mantener solo la especificación, pero es la menos madura; el modo plan de Claude Code es lo que uso hoy, y el mantenedor de Spec Kit dice que basta para trabajos puntuales y que Spec Kit vale cuando importa la trazabilidad, que es justo lo que quería probar.
+**Alternativas consideradas:** Kiro (AWS) cambia el agente y el modelo, y la comparación ya no aislaría el proceso; Tessl apuesta por mantener solo la especificación, pero es la menos madura; el modo plan de Claude Code es lo que uso hoy, y el responsable principal de Spec Kit dice que basta para trabajos puntuales y que Spec Kit vale cuando importa la trazabilidad, que es justo lo que quería probar.
 
 ### c) Limitaciones o riesgos identificados no mencionados en la promoción oficial
 
@@ -165,7 +165,7 @@ Comparé dos formas de generar el mismo módulo con el mismo agente:
 
 **Hallazgo central:** el código de SDD tiene una **escalada de privilegios**: quien solo tiene permiso para administrar usuarios puede asignarse a sí mismo el rol de Administrador. La especificación nunca lo pidió, y **tres compuertas de SDD pasaron sobre el error**: la checklist de calidad de la spec (16/16), `analyze` (100 % de cobertura de requisitos) y `converge` («converged», 0 hallazgos). Ni su resumen final lo menciona. La línea base, sin especificación, lo previó por su cuenta. SDD tampoco limitó los intentos por dirección IP; la línea base sí.
 
-A favor de SDD: una prueba de protección para cada una de las 15 operaciones y una prueba contra el contrato OpenAPI, una política de contraseñas más estricta, el doble de pruebas y riesgos aceptados documentados por escrito (por ejemplo, que un atacante pueda bloquear a propósito la cuenta de un administrador, riesgo que la línea base ni menciona). `analyze` encontró 14 problemas (1 crítico), pero todos eran incoherencias que el propio flujo había creado entre sus documentos; su mejor hallazgo de seguridad, la línea base ya lo había resuelto desde el inicio.
+A favor de SDD: una prueba de protección para cada una de las 15 operaciones y una prueba contra el contrato OpenAPI, una política de contraseñas más estricta, el doble de pruebas y riesgos aceptados documentados por escrito (por ejemplo, que un atacante pueda bloquear a propósito la cuenta de un administrador, riesgo que la línea base ni menciona). El paso `analyze` encontró 14 problemas (1 crítico), pero todos eran incoherencias que el propio flujo había creado entre sus documentos; su mejor hallazgo de seguridad, la línea base ya lo había resuelto desde el inicio.
 
 **Fase 2 — cambio de requisito ambiguo (RF9)**
 
@@ -173,7 +173,7 @@ A favor de SDD: una prueba de protección para cada una de las 15 operaciones y 
 |---|---|---|
 | Costo del cambio | $1.05 USD | $7.32 USD (×7.0) |
 | Tiempo de API | 3 min 22 s | 24 min 8 s (×7.2) |
-| Tiempo | 7 min de trabajo | ~98 min de reloj entre fases (implementación: 20 min) |
+| Tiempo | 7 min de trabajo (11 min de reloj) | ~98 min de reloj entre fases (implementación: 20 min) |
 | Intervenciones humanas | 0 | 2 (1 pregunta de `clarify` + 1 corrección de `analyze`) |
 | Pruebas (verificadas por mí) | 185/185 (+15) | 425/425 (+70) |
 | Código cambiado (producción + pruebas) | +726 / −30 líneas | +1 884 / −34 líneas, más +529 / −40 en especificaciones |
@@ -184,7 +184,7 @@ A favor de SDD: una prueba de protección para cada una de las 15 operaciones y 
 - Ante la ambigüedad, **los dos enfoques llegaron a las mismas decisiones** (90 días, historial de 5, usuarios existentes con el plazo completo). La línea base lo hizo sin preguntar; SDD hizo una sola pregunta en `clarify`.
 - SDD **actualizó su especificación existente** en lugar de crear otra (**spec-anchored**), justo lo contrario de la limitación L1 que reportaban las fuentes. Su plan leyó el código y detectó una trampa real (el recálculo del hash al iniciar sesión habría reiniciado la vigencia, y las contraseñas nunca caducarían); la línea base ya la tenía resuelta desde la fase 1.
 - En este cambio acotado, SDD fue mejor: registró en la auditoría los eventos nuevos, validó también el restablecimiento por un administrador contra el historial, dejó los valores configurables y evitó un problema de rendimiento que sí tiene la línea base (carga el historial de contraseñas en cada consulta de usuario).
-- **La escalada de privilegios de la fase 1 siguió ahí.** `converge` marcó como «CRITICAL» un método de prueba sin uso y, en su segunda pasada, declaró «✅ Converged» sin verla. Es la cuarta compuerta de SDD que pasa sobre ella.
+- **La escalada de privilegios de la fase 1 siguió ahí.** El paso `converge` marcó como «CRITICAL» un método de prueba sin uso y, en su segunda pasada, declaró «✅ Converged» sin verla. Es la cuarta compuerta de SDD que pasa sobre ella.
 
 **Totales del experimento:** línea base $4.01 contra SDD $19.20 (×4.8); 0 contra 5 intervenciones humanas.
 
@@ -240,7 +240,7 @@ A favor de SDD: una prueba de protección para cada una de las 15 operaciones y 
 |---|---|
 | Trazabilidad real: cada tarea y cada prueba apuntan a un requisito; supuestos y riesgos aceptados quedan por escrito | **La calidad queda acotada por la especificación**: lo que nadie escribió no existe para el flujo. Una escalada de privilegios sobrevivió a cuatro compuertas automáticas |
 | Pruebas mucho más exhaustivas (el doble en la fase 1, 70 contra 15 en la fase 2), incluida una prueba contra el contrato OpenAPI | Las compuertas (`analyze`, `converge`) miden contra la spec y la constitución, no contra el riesgo: marcaron como «CRITICAL» un método de prueba sin uso y no vieron la escalada |
-| Dentro de un requisito acotado, gana en detalle: auditoría de eventos nuevos, configurabilidad, restablecimiento coherente, rendimiento | `analyze` dedica su esfuerzo a corregir incoherencias que el propio flujo crea entre sus documentos (14 en la fase 1 y 8 en la fase 2) |
+| Dentro de un requisito acotado, gana en detalle: auditoría de eventos nuevos, configurabilidad, restablecimiento coherente, rendimiento | El paso `analyze` dedica su esfuerzo a corregir incoherencias que el propio flujo crea entre sus documentos (14 en la fase 1 y 8 en la fase 2) |
 | Funcionó **spec-anchored** en la práctica: actualizó la spec existente ante el cambio, contra lo que advertían las fuentes | El agente reporta mal sus propias métricas («12/12» en una lista de 16) |
 | Su plan lee el código antes de cambiarlo y detectó una trampa de regresión real | Herramienta inestable: CLI y comandos cambiaron respecto a la documentación; hay que fijar la versión |
 
@@ -272,7 +272,7 @@ A favor de SDD: una prueba de protección para cada una de las 15 operaciones y 
 Con el marco del curso (adoptar / pilotear / esperar / rechazar), la recomendación es **pilotear, no adoptar todavía**, con un alcance acotado y condiciones claras:
 
 1. **Usar SDD donde el requisito se puede escribir completo y el error cuesta caro**: módulos nuevos con reglas de negocio complejas o reguladas (cálculos, validaciones de la CONSAR), donde la especificación tiene valor propio como documentación. Ahí su exhaustividad dentro de la spec (fase 2) justifica el costo.
-2. **No usar el flujo completo para cambios pequeños o bien entendidos**: para eso basta el prompt directo con `CLAUDE.md` (o el modo plan de Claude Code), que fue de 3 a 7 veces más rápido y barato sin perder calidad.
+2. **No usar el flujo completo para cambios pequeños o bien entendidos**: para eso basta el prompt directo con `CLAUDE.md` (o el modo plan de Claude Code), que fue de 3 a 7 veces más rápido y barato, con calidad comparable (94 % contra 100 % en la lista del cambio RF9).
 3. **Agregar siempre una compuerta de verificación independiente de la especificación.** Es la condición más importante: una lista de amenazas (por ejemplo, basada en OWASP) o una revisión adversarial hecha por otra sesión o por una persona, que busque lo que la spec **no** dice. En este experimento, esa compuerta (la lista oculta) fue la única que encontró la escalada de privilegios.
 4. **Fijar la versión** de Spec Kit en el repositorio y revisar los cambios antes de actualizarla.
 5. **Medir durante el piloto** (2 o 3 módulos reales en Claude Team): costo, horas de revisión, defectos encontrados después de «converged» y qué tanto usa el equipo la especificación como documentación.
