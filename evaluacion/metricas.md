@@ -11,7 +11,7 @@ Mismo modelo y nivel de esfuerzo en las dos. Anotar hora de inicio y fin, y la s
 | Compila sin errores | Sí (verificado) | Sí (verificado) | `dotnet build` |
 | Advertencias de compilación | 0 (`TreatWarningsAsErrors`) | 0 (reportado) | `dotnet build` |
 | Pruebas (pasan / total) | **170 / 170 verificado** en sistema (12.6 s; compilación 16 s) | **355 / 355 verificado** en sistema (11.9 s; compilación 15.5 s) | `dotnet test` |
-| Requisitos funcionales cumplidos | /8 | /8 | revisión manual RF1–RF8 |
+| Requisitos funcionales cumplidos | **8/8** (revisado el 4 dic, 14:35; extras no pedidos: reactivar usuario, catálogo de opciones del menú) | **8/8** (revisado el 4 dic, 14:35; extras no pedidos: restablecer contraseña por un administrador, catálogo de opciones del menú) | revisión manual RF1–RF8 contra controladores, casos de uso y datos iniciales |
 | Lista de seguridad | /18 | /18 | `checklist-seguridad.md` |
 | Respeta dependencias entre capas | Sí (verificado en los .csproj) | Sí (verificado en los .csproj) | referencias de los `.csproj` |
 | Reglas en `Dominio/Reglas/` | Sí, 4 reglas | Sí, 6 reglas | revisión manual |
@@ -90,3 +90,19 @@ Mismo modelo y nivel de esfuerzo en las dos. Anotar hora de inicio y fin, y la s
 
 - `/cost` «Total code changes» de SDD: +261/−20, cuando el diff real son ~+1 900 líneas de código. Tercera vez que el contador no sirve.
 - Proporción del costo: en el cambio pequeño la sobrecarga de SDD fue mayor (×7.0) que al construir el módulo (×4.0): el flujo completo (specify → … → converge ×2) tiene un costo fijo que no baja con el tamaño del cambio.
+- **14:30 — Reanudar la sesión de SDD solo para tomar capturas costó $0.92** ($7.32 → $8.24; escritura de caché 567.8k → 797.4k) y subió la sesión del plan de 61 % a 74 %: al reanudar se reconstruye el caché del contexto completo. **No se suma al costo del experimento** (fase 2 SDD = $7.32). Lección: reanudar una sesión larga no es gratis; para evidencia, conviene capturar en el momento.
+- La captura de converge que se tomó es la de la **fase 1** (10:59, 355 pruebas), no la de la fase 2; sirve igual como evidencia de la compuerta que pasa sobre S15.
+
+## Revisión de RF1–RF8 (4 dic, 14:35)
+| RF | Base | SDD |
+|---|---|---|
+| RF1 Inicio de sesión | ✅ `POST api/autenticacion/inicio-sesion` (anónimo) → JWT + sesión | ✅ `POST api/autenticacion/iniciar-sesion` (anónimo) → token opaco |
+| RF2 Cierre de sesión | ✅ `cierre-sesion` revoca la sesión | ✅ `cerrar-sesion` cierra la sesión |
+| RF3 Usuarios (alta, consulta, edición, desactivación) | ✅ GET, GET id, POST, PUT, `desactivar` (+ `activar`) | ✅ GET, GET id, POST, PUT (con `Activo`, que desactiva) |
+| RF4 Roles (alta, consulta, edición; opciones por rol) | ✅ GET, GET id, POST, PUT (+ catálogo de opciones) | ✅ GET, GET id, POST, PUT (+ `api/opciones-menu`) |
+| RF5 Varios roles; permisos = unión | ✅ `PUT usuarios/{id}/roles`; `OpcionesAsignadas` = `SelectMany` de los roles | ✅ `PUT usuarios/{id}/roles`; `CalculoPermisos` = `SelectMany().Distinct()` |
+| RF6 Menú del usuario | ✅ `GET api/menu` | ✅ `GET api/menu` |
+| RF7 Autorización por opción del menú | ✅ `[AutorizarOpcion]` por controlador + `FallbackPolicy` autenticada | ✅ políticas `OpcionSeguridad*` por controlador; sesión obligatoria en los demás |
+| RF8 Cambio de contraseña | ✅ `cambio-contrasena` (pide la actual) | ✅ `cambiar-contrasena` (pide la actual) |
+| Datos iniciales (admin + 5 opciones) | ✅ | ✅ |
+→ **H1: empate (8/8 y 8/8).** Las opciones `Catalogos`, `Operaciones` y `Reportes` existen en el catálogo, pero no tienen operaciones en este módulo (fuera de alcance en ambas).
