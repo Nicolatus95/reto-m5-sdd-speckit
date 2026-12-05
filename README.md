@@ -15,13 +15,12 @@ Certificado en Desarrollo de Software Asistido por IA (Tecnológico de Monterrey
 | Pruebas (verificadas fuera del agente) | 170/170 | 355/355 | 185/185 | 425/425 |
 | Lista de seguridad oculta (18 puntos) | **18/18** | 16/17 | 16/17 | **18/18** |
 
-Hallazgo central: el código de SDD tiene una escalada de privilegios (`experimento/sdd/src/Aplicacion/Usuarios/AsignarRolesAUsuario.cs`) que su especificación nunca pidió prevenir, y que cuatro compuertas automáticas de SDD (checklist de la spec, `analyze` y dos pasadas de `converge`) dejaron pasar. **Recomendación: pilotear, no adoptar todavía.** El reporte completo está en `entrega/`.
+Hallazgo central: el código de SDD tiene una escalada de privilegios (`experimento/sdd/src/Aplicacion/Usuarios/AsignarRolesAUsuario.cs`) que su especificación nunca pidió prevenir, y que cuatro compuertas automáticas de SDD (checklist de la spec, `analyze` y dos pasadas de `converge`) dejaron pasar. **Recomendación: pilotear, no adoptar todavía.** El reporte se entregó en la plataforma del curso (no se incluye en este repositorio).
 
 ## Contenido
 
 | Carpeta | Contenido |
 |---|---|
-| `entrega/` | Reporte final en la plantilla Word del curso y su fuente en markdown |
 | `docs/bitacora.md` | Decisiones, horas, resultados y lecciones, en orden cronológico |
 | `investigacion/` | Investigación inicial: 12 fuentes, madurez, aplicabilidad, complejidad, 10 limitaciones e hipótesis H1–H6 |
 | `experimento/insumos/` | Requisitos (RF1–RF8), convenciones y el cambio RF9, comunes a las dos corridas |
